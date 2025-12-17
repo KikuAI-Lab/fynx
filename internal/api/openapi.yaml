@@ -1,0 +1,645 @@
+openapi: 3.1.0
+info:
+  title: Fynx API
+  description: |
+    Deterministic Content Classification API.
+    
+    Fynx classifies text content using pattern-based rules, returning 
+    hierarchical labels with evidence (exact text spans and rationale).
+    
+    ## Features
+    - Deterministic classification (same input = same output)
+    - Evidence-based results with exact text positions
+    - Multi-label hierarchical taxonomy
+    - Batch processing support
+    - No ML required - pure rule-based
+    
+    ## Authentication
+    Include your API key in the `X-API-Key` header or as `Authorization: Bearer <key>`.
+  version: 1.0.0
+  contact:
+    name: Fynx Support
+    url: https://fynx.io/support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.fynx.io/v1
+    description: Production
+  - url: http://localhost:8080/v1
+    description: Local development
+
+tags:
+  - name: Classification
+    description: Content classification endpoints
+  - name: Batch
+    description: Batch processing endpoints
+  - name: Packs
+    description: Policy pack information
+  - name: Health
+    description: Health and status endpoints
+
+paths:
+  /classify:
+    post:
+      operationId: classifyText
+      tags: [Classification]
+      summary: Classify text content
+      description: |
+        Classify a single text and return labels with evidence.
+        
+        The response includes:
+        - `labels`: Hierarchical categories with severity levels
+        - `evidence`: Matched rules with exact text spans
+        - `meta`: Engine and pack version information
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassifyRequest'
+            examples:
+              spam_detection:
+                summary: Detect spam content
+                value:
+                  text: "Buy now! Limited offer! Call 555-1234"
+                  request_id: "req-123"
+              clean_content:
+                summary: Clean content
+                value:
+                  text: "Great product, highly recommend!"
+      responses:
+        '200':
+          description: Classification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassifyResponse'
+              examples:
+                spam_detected:
+                  summary: Spam detected
+                  value:
+                    labels:
+                      - path: spam.promotional
+                        severity: high
+                      - path: spam.contact
+                        severity: medium
+                    evidence:
+                      - path: spam.promotional
+                        rule_id: spam-001
+                        rationale: Contains promotional spam
+                        spans:
+                          - start: 0
+                            end: 8
+                        pack_id: spam
+                        pack_version: "1.0.0"
+                    meta:
+                      engine_version: "0.1.0"
+                      pack_versions:
+                        - spam@1.0.0
+                      trace_id: req-123
+                no_match:
+                  summary: No issues found
+                  value:
+                    labels: []
+                    evidence: []
+                    meta:
+                      engine_version: "0.1.0"
+                      pack_versions:
+                        - spam@1.0.0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /classify/batch:
+    post:
+      operationId: classifyBatch
+      tags: [Batch]
+      summary: Classify multiple texts
+      description: |
+        Classify multiple texts in a single request.
+        
+        Maximum 100 texts per batch. Each text is classified independently
+        and results are returned in the same order as input.
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchClassifyRequest'
+      responses:
+        '200':
+          description: Batch classification results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchClassifyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /packs:
+    get:
+      operationId: listPacks
+      tags: [Packs]
+      summary: List loaded policy packs
+      description: Returns information about all loaded policy packs.
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of policy packs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PacksResponse'
+
+  /packs/{packId}:
+    get:
+      operationId: getPack
+      tags: [Packs]
+      summary: Get pack details
+      description: Returns detailed information about a specific policy pack.
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: packId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: spam
+      responses:
+        '200':
+          description: Pack details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /packs/{packId}/taxonomy:
+    get:
+      operationId: getPackTaxonomy
+      tags: [Packs]
+      summary: Get pack taxonomy
+      description: Returns the hierarchical taxonomy tree for a pack.
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: packId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Taxonomy tree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxonomyResponse'
+
+  /health:
+    get:
+      operationId: healthCheck
+      tags: [Health]
+      summary: Health check
+      description: Returns server health status.
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /version:
+    get:
+      operationId: getVersion
+      tags: [Health]
+      summary: Get version info
+      description: Returns engine and pack versions.
+      responses:
+        '200':
+          description: Version information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionResponse'
+
+  /usage:
+    get:
+      operationId: getUsage
+      tags: [Health]
+      summary: Get API usage
+      description: Returns current API usage for your account.
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Usage statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageResponse'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key for authentication
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Bearer token authentication
+
+  schemas:
+    ClassifyRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          description: Text content to classify
+          maxLength: 100000
+          example: "Buy now! Limited offer!"
+        request_id:
+          type: string
+          description: Optional request ID for tracing
+          example: "req-123"
+        include_matched_text:
+          type: boolean
+          default: false
+          description: Include matched text in spans
+        packs:
+          type: array
+          items:
+            type: string
+          description: Specific packs to use (default: all)
+          example: ["spam", "abuse"]
+
+    ClassifyResponse:
+      type: object
+      properties:
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Label'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    Label:
+      type: object
+      properties:
+        path:
+          type: string
+          description: Hierarchical category path
+          example: spam.promotional
+        severity:
+          type: string
+          enum: [info, low, medium, high, critical]
+          example: high
+
+    Evidence:
+      type: object
+      properties:
+        path:
+          type: string
+          example: spam.promotional
+        rule_id:
+          type: string
+          example: spam-001
+        rationale:
+          type: string
+          example: Contains promotional spam patterns
+        spans:
+          type: array
+          items:
+            $ref: '#/components/schemas/Span'
+        pack_id:
+          type: string
+          example: spam
+        pack_version:
+          type: string
+          example: "1.0.0"
+
+    Span:
+      type: object
+      properties:
+        start:
+          type: integer
+          description: Start offset (Unicode codepoints)
+          example: 0
+        end:
+          type: integer
+          description: End offset (Unicode codepoints)
+          example: 8
+        text:
+          type: string
+          description: Matched text (if include_matched_text=true)
+
+    Meta:
+      type: object
+      properties:
+        engine_version:
+          type: string
+          example: "0.1.0"
+        pack_versions:
+          type: array
+          items:
+            type: string
+          example: ["spam@1.0.0", "abuse@1.0.0"]
+        trace_id:
+          type: string
+
+    BatchClassifyRequest:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/BatchItem'
+        include_matched_text:
+          type: boolean
+          default: false
+
+    BatchItem:
+      type: object
+      required:
+        - text
+      properties:
+        id:
+          type: string
+          description: Item identifier
+        text:
+          type: string
+          maxLength: 100000
+
+    BatchClassifyResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchResult'
+        meta:
+          type: object
+          properties:
+            total:
+              type: integer
+            processed:
+              type: integer
+            duration_ms:
+              type: integer
+
+    BatchResult:
+      type: object
+      properties:
+        id:
+          type: string
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Label'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        error:
+          type: string
+
+    PacksResponse:
+      type: object
+      properties:
+        packs:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackSummary'
+
+    PackSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
+        rule_count:
+          type: integer
+        channel:
+          type: string
+
+    PackDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        version:
+          type: string
+        schema_version:
+          type: string
+        rule_count:
+          type: integer
+        taxonomy:
+          type: array
+          items:
+            type: string
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleSummary'
+
+    RuleSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        path:
+          type: string
+        severity:
+          type: string
+        rationale:
+          type: string
+        type:
+          type: string
+
+    TaxonomyResponse:
+      type: object
+      properties:
+        pack_id:
+          type: string
+        taxonomy:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxonomyNode'
+
+    TaxonomyNode:
+      type: object
+      properties:
+        path:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxonomyNode'
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, error]
+        uptime:
+          type: string
+        packs_loaded:
+          type: integer
+
+    VersionResponse:
+      type: object
+      properties:
+        engine_version:
+          type: string
+        pack_versions:
+          type: array
+          items:
+            type: string
+
+    UsageResponse:
+      type: object
+      properties:
+        period:
+          type: string
+          example: "2024-01"
+        requests:
+          type: integer
+        texts_classified:
+          type: integer
+        limit:
+          type: integer
+        remaining:
+          type: integer
+        reset_at:
+          type: string
+          format: date-time
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        request_id:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "text is required"
+            code: "INVALID_REQUEST"
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "invalid or missing API key"
+            code: "UNAUTHORIZED"
+
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "pack not found"
+            code: "NOT_FOUND"
+
+    PayloadTooLarge:
+      description: Payload too large
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "text exceeds maximum length"
+            code: "PAYLOAD_TOO_LARGE"
+
+    RateLimited:
+      description: Rate limited
+      headers:
+        X-RateLimit-Limit:
+          schema:
+            type: integer
+        X-RateLimit-Remaining:
+          schema:
+            type: integer
+        X-RateLimit-Reset:
+          schema:
+            type: integer
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "rate limit exceeded"
+            code: "RATE_LIMITED"
+
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "internal server error"
+            code: "INTERNAL_ERROR"

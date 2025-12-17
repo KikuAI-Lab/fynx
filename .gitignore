@@ -5,7 +5,7 @@ bin/
 *.dll
 *.so
 *.dylib
-fynx-server
+/fynx-server
 
 # Test binary
 *.test

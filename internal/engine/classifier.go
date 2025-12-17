@@ -247,3 +247,75 @@ func (c *Classifier) PackVersions() []string {
 	}
 	return versions
 }
+
+// PackInfo contains information about a loaded pack.
+type PackInfo struct {
+	ID            string
+	Name          string
+	Description   string
+	Version       string
+	SchemaVersion string
+	Channel       string
+	Taxonomy      []string
+	Rules         []RuleInfo
+}
+
+// RuleInfo contains information about a rule.
+type RuleInfo struct {
+	ID        string
+	Path      string
+	Severity  string
+	Rationale string
+	Type      string
+}
+
+// GetPacks returns information about all loaded packs.
+func (c *Classifier) GetPacks() []PackInfo {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	infos := make([]PackInfo, 0, len(c.packs))
+	for _, p := range c.packs {
+		info := PackInfo{
+			ID:      p.ID,
+			Version: p.Version,
+			Rules:   make([]RuleInfo, 0, len(p.Rules)),
+		}
+		for _, r := range p.Rules {
+			info.Rules = append(info.Rules, RuleInfo{
+				ID:        r.ID,
+				Path:      r.Path,
+				Severity:  r.Severity,
+				Rationale: r.Rationale,
+			})
+		}
+		infos = append(infos, info)
+	}
+	return infos
+}
+
+// GetPack returns information about a specific pack.
+func (c *Classifier) GetPack(packID string) *PackInfo {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	for _, p := range c.packs {
+		if p.ID == packID {
+			info := &PackInfo{
+				ID:      p.ID,
+				Version: p.Version,
+				Rules:   make([]RuleInfo, 0, len(p.Rules)),
+			}
+			for _, r := range p.Rules {
+				info.Rules = append(info.Rules, RuleInfo{
+					ID:        r.ID,
+					Path:      r.Path,
+					Severity:  r.Severity,
+					Rationale: r.Rationale,
+				})
+			}
+			return info
+		}
+	}
+	return nil
+}

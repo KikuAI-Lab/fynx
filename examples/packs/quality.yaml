@@ -1,0 +1,101 @@
+id: quality
+name: Content Quality
+description: Content quality assessment rules
+version: "1.0.0"
+schema_version: "1.0"
+engine_min_version: "0.1.0"
+channel: stable
+
+taxonomy:
+  - quality
+  - quality.low
+  - quality.low.empty
+  - quality.low.short
+  - quality.low.nonsense
+  - quality.suspicious
+  - quality.suspicious.fake_review
+  - quality.suspicious.copied
+
+rules:
+  - id: quality-001
+    path: quality.low.short
+    severity: low
+    rationale: Content is very short (less than 10 characters of actual text)
+    type: regex
+    pattern: '^[\s\W]*\w{1,10}[\s\W]*$'
+
+  - id: quality-002
+    path: quality.low.empty
+    severity: medium
+    rationale: Content appears to be empty or whitespace only
+    type: regex
+    pattern: '^[\s\.\,\!\?\-\_\*]*$'
+
+  - id: quality-003
+    path: quality.low.nonsense
+    severity: medium
+    rationale: Contains keyboard smash patterns
+    type: regex
+    pattern: '\b[asdfghjklqwertyuiopzxcvbnm]{8,}\b'
+    case_sensitive: false
+
+  - id: quality-004
+    path: quality.low.nonsense
+    severity: low
+    rationale: Contains excessive punctuation
+    type: regex
+    pattern: '[\!\?\.\,]{4,}'
+
+  - id: quality-005
+    path: quality.suspicious.fake_review
+    severity: high
+    rationale: Contains generic fake review patterns
+    type: keyword_substring
+    keywords:
+      - "best product ever"
+      - "amazing product highly recommend"
+      - "five stars definitely"
+      - "changed my life"
+      - "must buy product"
+
+  - id: quality-006
+    path: quality.suspicious.fake_review
+    severity: medium
+    rationale: Contains overly enthusiastic generic language
+    type: regex
+    pattern: '\b(absolutely|totally|completely)\s+(amazing|wonderful|fantastic|incredible|awesome)\b'
+    case_sensitive: false
+
+  - id: quality-007
+    path: quality.suspicious.fake_review
+    severity: medium
+    rationale: Contains compensated review indicators
+    type: keyword_substring
+    keywords:
+      - "received this product for free"
+      - "in exchange for my honest"
+      - "provided for review purposes"
+      - "was sent this item"
+      - "complimentary product"
+
+  - id: quality-008
+    path: quality.suspicious.copied
+    severity: medium
+    rationale: Contains copy-paste review patterns
+    type: regex
+    pattern: '\b(as\s+described|fast\s+shipping|great\s+seller|A\+\+\+)\b'
+    case_sensitive: false
+
+  - id: quality-009
+    path: quality.low
+    severity: low
+    rationale: Contains only emojis or emoticons
+    type: regex
+    pattern: '^[\s\:\;\-\)\(\[\]\/\\\_\^\*\@\#\$\%\&\=\+\~\`\|\<\>\,\.\!\?😀-🙏👀-👿💀-💯🌀-🗿🚀-🛿🤀-🧿]+$'
+
+  - id: quality-010
+    path: quality.suspicious
+    severity: low
+    rationale: Contains suspicious number patterns (potential bot)
+    type: regex
+    pattern: '\b\d{10,}\b'

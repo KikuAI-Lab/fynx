@@ -1,0 +1,113 @@
+id: spam
+name: Spam Detection
+description: Basic spam detection rules for reviews and comments
+version: "1.0.0"
+schema_version: "1.0"
+engine_min_version: "0.1.0"
+channel: stable
+
+taxonomy:
+  - spam
+  - spam.promotional
+  - spam.repetitive
+  - spam.contact
+  - spam.url
+  - spam.crypto
+
+rules:
+  - id: spam-001
+    path: spam.promotional
+    severity: high
+    rationale: Contains aggressive promotional language
+    type: keyword_token
+    keywords:
+      - "buy now"
+      - "limited offer"
+      - "act fast"
+      - "don't miss"
+      - "exclusive deal"
+      - "free gift"
+      - "click here"
+      - "order now"
+      - "special promotion"
+
+  - id: spam-002
+    path: spam.promotional
+    severity: medium
+    rationale: Contains discount-related spam patterns
+    type: regex
+    pattern: '\b\d{1,3}%\s*(off|discount|sale)\b'
+    case_sensitive: false
+
+  - id: spam-003
+    path: spam.contact
+    severity: high
+    rationale: Contains phone number solicitation
+    type: regex
+    pattern: '\b(call|text|whatsapp|telegram)\s*(me|us)?\s*(at|on)?\s*[\+]?[\d\s\-\(\)]{7,}'
+    case_sensitive: false
+
+  - id: spam-004
+    path: spam.contact
+    severity: medium
+    rationale: Contains email solicitation
+    type: regex
+    pattern: '\b(email|contact|reach)\s*(me|us)?\s*(at)?\s*[\w\.\-]+@[\w\.\-]+\.\w+'
+    case_sensitive: false
+
+  - id: spam-005
+    path: spam.url
+    severity: medium
+    rationale: Contains suspicious URL patterns
+    type: regex
+    pattern: '\b(https?://)?[\w\-]+\.(xyz|top|click|loan|work|gq|ml|tk|ga|cf)\b'
+    case_sensitive: false
+
+  - id: spam-006
+    path: spam.crypto
+    severity: high
+    rationale: Contains cryptocurrency scam patterns
+    type: keyword_substring
+    keywords:
+      - "bitcoin investment"
+      - "crypto profit"
+      - "earn btc"
+      - "double your crypto"
+      - "guaranteed returns"
+      - "forex trading"
+
+  - id: spam-007
+    path: spam.repetitive
+    severity: medium
+    rationale: Contains excessive repetition of common characters
+    type: regex
+    pattern: '(aaaa|eeee|oooo|!!!!|\?\?\?\?|\.\.\.\.)'
+
+  - id: spam-008
+    path: spam.repetitive
+    severity: high
+    rationale: Contains spam-like repeated patterns
+    type: keyword_substring
+    keywords:
+      - "!!!"
+      - "???"
+      - "..."
+      - "###"
+
+  - id: spam-009
+    path: spam.shouting
+    severity: low
+    rationale: Contains excessive all caps (shouting)
+    type: regex
+    pattern: '\b[A-Z]{8,}\b'
+
+  - id: spam-010
+    path: spam.promotional
+    severity: medium
+    rationale: Contains money-back guarantee spam
+    type: keyword_substring
+    keywords:
+      - "money back guarantee"
+      - "100% satisfaction"
+      - "risk free"
+      - "no questions asked"

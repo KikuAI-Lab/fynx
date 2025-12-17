@@ -1,0 +1,121 @@
+id: abuse
+name: Abuse Detection
+description: Content abuse and toxicity detection rules
+version: "1.0.0"
+schema_version: "1.0"
+engine_min_version: "0.1.0"
+channel: stable
+
+taxonomy:
+  - abuse
+  - abuse.harassment
+  - abuse.threat
+  - abuse.hate
+  - abuse.profanity
+  - abuse.scam
+
+rules:
+  - id: abuse-001
+    path: abuse.threat
+    severity: critical
+    rationale: Contains explicit threat language
+    type: keyword_substring
+    keywords:
+      - "i will kill"
+      - "gonna kill"
+      - "i'll hurt"
+      - "you're dead"
+      - "watch your back"
+
+  - id: abuse-002
+    path: abuse.harassment
+    severity: high
+    rationale: Contains targeted harassment language
+    type: keyword_substring
+    keywords:
+      - "kill yourself"
+      - "kys"
+      - "go die"
+      - "hope you die"
+      - "worthless piece"
+
+  - id: abuse-003
+    path: abuse.profanity
+    severity: medium
+    rationale: Contains profanity
+    type: keyword_token
+    keywords:
+      - "fuck"
+      - "shit"
+      - "damn"
+      - "bitch"
+      - "asshole"
+    case_sensitive: false
+
+  - id: abuse-004
+    path: abuse.scam
+    severity: high
+    rationale: Contains phishing/scam patterns
+    type: regex
+    pattern: '\b(verify|confirm|update)\s+(your\s+)?(account|password|payment|card)\b'
+    case_sensitive: false
+
+  - id: abuse-005
+    path: abuse.scam
+    severity: high
+    rationale: Contains fake urgency patterns
+    type: keyword_substring
+    keywords:
+      - "account suspended"
+      - "account will be closed"
+      - "verify immediately"
+      - "urgent action required"
+      - "your account has been compromised"
+
+  - id: abuse-006
+    path: abuse.scam
+    severity: medium
+    rationale: Contains lottery/prize scam patterns
+    type: keyword_substring
+    keywords:
+      - "you have won"
+      - "congratulations winner"
+      - "claim your prize"
+      - "lottery winner"
+      - "selected as winner"
+
+  - id: abuse-007
+    path: abuse.hate
+    severity: critical
+    rationale: Contains hate speech patterns
+    type: regex
+    pattern: '\b(all\s+)?(jews|muslims|blacks|whites|gays)\s+(should|must|need to)\s+(die|be killed|disappear)\b'
+    case_sensitive: false
+
+  - id: abuse-008
+    path: abuse.harassment
+    severity: medium
+    rationale: Contains personal attack language
+    type: keyword_substring
+    keywords:
+      - "you're stupid"
+      - "you're an idiot"
+      - "you moron"
+      - "what a loser"
+      - "you're pathetic"
+
+  - id: abuse-009
+    path: abuse.threat
+    severity: high
+    rationale: Contains doxxing threat patterns
+    type: regex
+    pattern: '\b(i\s+)?(know|have|found)\s+(where\s+you\s+live|your\s+address|your\s+ip)\b'
+    case_sensitive: false
+
+  - id: abuse-010
+    path: abuse.scam
+    severity: medium
+    rationale: Contains impersonation patterns
+    type: regex
+    pattern: '\b(i\s+am|this\s+is)\s+(from\s+)?(customer\s+support|tech\s+support|security\s+team|official)\b'
+    case_sensitive: false

@@ -1,0 +1,48 @@
+# Fynx Server Configuration
+
+# Server settings
+server:
+  port: 8080
+  read_timeout: 10s
+  write_timeout: 30s
+  max_text_length: 100000
+
+# Authentication (optional)
+# Set FYNX_AUTH_TOKENS env var or configure here
+auth:
+  tokens: []
+  # tokens:
+  #   - "your-secret-token-1"
+  #   - "your-secret-token-2"
+
+# Policy packs
+packs:
+  # Local directory for packs
+  dir: "./packs"
+  
+  # Public key for signature verification (optional)
+  # public_key: "./fynx.pub"
+
+# Registry settings (optional, for auto-updates)
+registry:
+  # Base URL of the pack registry
+  # url: "https://registry.fynx.io"
+  
+  # Channel to subscribe to
+  channel: stable
+  
+  # Cache directory for downloaded packs
+  cache_dir: "./cache"
+  
+  # Update interval
+  update_interval: 5m
+
+# Logging
+logging:
+  level: info
+  format: json
+
+# Metrics
+metrics:
+  enabled: true
+  path: /metrics

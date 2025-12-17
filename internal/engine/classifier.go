@@ -141,7 +141,7 @@ func (c *Classifier) Classify(ctx context.Context, req *ClassifyRequest) (*Class
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 
-	var allEvidence []Evidence
+	allEvidence := make([]Evidence, 0)
 	labelMap := make(map[string]*Label)
 
 	// Process all packs

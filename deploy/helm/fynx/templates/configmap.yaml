@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "fynx.fullname" . }}-config
+  labels:
+    {{- include "fynx.labels" . | nindent 4 }}
+data:
+  PORT: "8080"
+  FYNX_LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  FYNX_LOG_FORMAT: {{ .Values.config.logFormat | quote }}
+  FYNX_METRICS_ENABLED: {{ .Values.config.metricsEnabled | quote }}
+  FYNX_DASHBOARD_ENABLED: {{ .Values.config.dashboardEnabled | quote }}
+  FYNX_MAX_TEXT_LENGTH: {{ .Values.config.maxTextLength | quote }}
+  FYNX_MAX_BATCH_SIZE: {{ .Values.config.maxBatchSize | quote }}
+  FYNX_RATE_LIMIT: {{ .Values.config.rateLimit | quote }}
+  FYNX_HOT_RELOAD: {{ .Values.config.hotReload | quote }}
+  FYNX_RELOAD_INTERVAL: {{ .Values.config.reloadInterval | quote }}

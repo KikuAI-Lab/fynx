@@ -1,0 +1,17 @@
+apiVersion: v2
+name: fynx
+description: Deterministic Content Classification Engine
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - content-classification
+  - moderation
+  - trust-safety
+  - nlp
+maintainers:
+  - name: Fynx Team
+    email: support@fynx.ai
+home: https://github.com/fynx-ai/fynx
+sources:
+  - https://github.com/fynx-ai/fynx

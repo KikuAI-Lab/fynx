@@ -1,0 +1,114 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "fynx.fullname" . }}
+  labels:
+    {{- include "fynx.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "fynx.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "fynx.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "fynx.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "fynx.fullname" . }}-config
+          env:
+            - name: FYNX_PACKS_DIR
+              value: /packs
+            {{- if .Values.auth.required }}
+            - name: FYNX_AUTH_REQUIRED
+              value: "true"
+            {{- if .Values.auth.existingSecret }}
+            - name: FYNX_AUTH_TOKENS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.existingSecret }}
+                  key: tokens
+            {{- else if .Values.auth.tokens }}
+            - name: FYNX_AUTH_TOKENS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "fynx.fullname" . }}-auth
+                  key: tokens
+            {{- end }}
+            {{- end }}
+            {{- if .Values.publicKey.existingSecret }}
+            - name: FYNX_PUBLIC_KEY
+              value: /keys/fynx.pub
+            {{- end }}
+          volumeMounts:
+            - name: packs
+              mountPath: /packs
+              readOnly: true
+            {{- if .Values.publicKey.existingSecret }}
+            - name: keys
+              mountPath: /keys
+              readOnly: true
+            {{- end }}
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            {{- toYaml .Values.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.readinessProbe | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: packs
+          {{- if .Values.packs.existingConfigMap }}
+          configMap:
+            name: {{ .Values.packs.existingConfigMap }}
+          {{- else if .Values.packs.existingSecret }}
+          secret:
+            secretName: {{ .Values.packs.existingSecret }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- if .Values.publicKey.existingSecret }}
+        - name: keys
+          secret:
+            secretName: {{ .Values.publicKey.existingSecret }}
+        {{- end }}
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

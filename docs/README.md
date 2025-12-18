@@ -16,6 +16,8 @@ Complete documentation for Fynx - Deterministic Content Classification Engine.
 10. [Security](./security.md)
 11. [Performance](./performance.md)
 12. [Troubleshooting](./troubleshooting.md)
+13. [Dashboard](./dashboard.md)
+14. [RapidAPI Integration](./rapidapi-integration.md)
 
 ## Quick Links
 

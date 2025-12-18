@@ -159,6 +159,29 @@ Engine and pack versions.
 
 Prometheus metrics.
 
+## Features
+
+### Web Dashboard
+
+Fynx includes a built-in web dashboard for monitoring engine health, active packs, and testing rules in real-time.
+
+```bash
+# Enable dashboard via environment variable
+FYNX_ENABLE_DASHBOARD=true ./bin/fynx-server
+```
+
+Access the dashboard at `http://localhost:8080/dashboard`.
+
+### Remote Registry & Hot-Swapping
+
+Update policy packs without restarting the server. Fynx can fetch signed packs from a remote registry and swap them atomically.
+
+```bash
+# Configure registry and hot-swap interval
+FYNX_REGISTRY_URL="https://registry.fynx.ai"
+FYNX_HOTSWAP_INTERVAL="10m"
+```
+
 ## Rule Types
 
 ### keyword_token

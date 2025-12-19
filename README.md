@@ -301,4 +301,4 @@ make docker
 
 ## License
 
-MIT License
+AGPL-3.0. Copyright (c) 2025 KikuAI Lab

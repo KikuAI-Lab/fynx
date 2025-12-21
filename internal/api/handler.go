@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
@@ -12,6 +13,16 @@ import (
 	"time"
 
 	"github.com/fynx-ai/fynx/internal/engine"
+)
+
+// contextKey is a typed key for context values to avoid collisions.
+type contextKey int
+
+const (
+	// ctxKeyAPIKey is the context key for the API key string.
+	ctxKeyAPIKey contextKey = iota
+	// ctxKeyKeyInfo is the context key for the APIKeyInfo.
+	ctxKeyKeyInfo
 )
 
 // Handler provides HTTP handlers for the Fynx API.
@@ -207,9 +218,9 @@ func (h *Handler) withAuth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		// Add key info to context
-		ctx := context.WithValue(r.Context(), "api_key", apiKey)
-		ctx = context.WithValue(ctx, "key_info", keyInfo)
+		// Add key info to context using typed keys
+		ctx := context.WithValue(r.Context(), ctxKeyAPIKey, apiKey)
+		ctx = context.WithValue(ctx, ctxKeyKeyInfo, keyInfo)
 		next(w, r.WithContext(ctx))
 	}
 }
@@ -275,7 +286,7 @@ func (h *Handler) handleClassify(w http.ResponseWriter, r *http.Request) {
 	h.metrics.LatencyCount.Add(1)
 
 	// Track usage
-	if apiKey, ok := r.Context().Value("api_key").(string); ok {
+	if apiKey, ok := r.Context().Value(ctxKeyAPIKey).(string); ok {
 		h.usage.Track(apiKey, 1)
 	}
 
@@ -359,7 +370,7 @@ func (h *Handler) handleBatchClassify(w http.ResponseWriter, r *http.Request) {
 	h.metrics.LatencyCount.Add(1)
 
 	// Track usage
-	if apiKey, ok := r.Context().Value("api_key").(string); ok {
+	if apiKey, ok := r.Context().Value(ctxKeyAPIKey).(string); ok {
 		h.usage.Track(apiKey, len(req.Items))
 	}
 
@@ -447,8 +458,8 @@ func (h *Handler) handleGetTaxonomy(w http.ResponseWriter, r *http.Request) {
 
 // GET /v1/usage
 func (h *Handler) handleUsage(w http.ResponseWriter, r *http.Request) {
-	apiKey, _ := r.Context().Value("api_key").(string)
-	keyInfo, _ := r.Context().Value("key_info").(*APIKeyInfo)
+	apiKey, _ := r.Context().Value(ctxKeyAPIKey).(string)
+	keyInfo, _ := r.Context().Value(ctxKeyKeyInfo).(*APIKeyInfo)
 
 	usage := h.usage.Get(apiKey)
 	limit := 10000 // default
@@ -457,7 +468,8 @@ func (h *Handler) handleUsage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	now := time.Now()
-	resetAt := time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, time.UTC)
+	// Use AddDate to properly handle year rollover (e.g., December -> January)
+	resetAt := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, 1, 0)
 
 	h.jsonResponse(w, http.StatusOK, map[string]any{
 		"period":           now.Format("2006-01"),
@@ -539,7 +551,9 @@ func (h *Handler) handleDashboard(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) jsonResponse(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(data)
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		slog.Error("failed to encode JSON response", "error", err)
+	}
 }
 
 func (h *Handler) errorResponse(w http.ResponseWriter, status int, code, message string) {

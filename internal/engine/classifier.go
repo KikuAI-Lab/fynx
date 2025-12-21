@@ -64,6 +64,34 @@ type Meta struct {
 	TraceID       string   `json:"trace_id,omitempty"`
 }
 
+// Span represents a matched region in the input text.
+type Span struct {
+	Start int    `json:"start"`
+	End   int    `json:"end"`
+	Text  string `json:"text,omitempty"`
+}
+
+// Label represents a classification result.
+type Label struct {
+	Path     string `json:"path"`
+	Severity string `json:"severity"`
+}
+
+// Evidence represents the proof for a classification.
+type Evidence struct {
+	Path        string `json:"path"`
+	RuleID      string `json:"rule_id"`
+	Rationale   string `json:"rationale"`
+	Spans       []Span `json:"spans"`
+	PackID      string `json:"pack_id"`
+	PackVersion string `json:"pack_version"`
+}
+
+// Matcher is the interface for rule matchers (regex, keyword, etc).
+type Matcher interface {
+	Match(text string) []Span
+}
+
 // NewClassifier creates a new classifier.
 func NewClassifier(version string) *Classifier {
 	return &Classifier{

@@ -1,10 +1,13 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/fynx-ai/fynx/internal/api"
@@ -84,9 +87,9 @@ func main() {
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
-	slog.Info("starting fynx-server", 
-		"port", port, 
-		"version", version, 
+	slog.Info("starting fynx-server",
+		"port", port,
+		"version", version,
 		"packs", len(classifier.PackVersions()),
 		"dashboard", "http://localhost:"+port+"/dashboard",
 	)
@@ -99,8 +102,29 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	if err := server.ListenAndServe(); err != nil {
-		slog.Error("server error", "error", err)
+	// Graceful shutdown handling
+	shutdownChan := make(chan os.Signal, 1)
+	signal.Notify(shutdownChan, os.Interrupt, syscall.SIGTERM)
+
+	go func() {
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			slog.Error("server error", "error", err)
+			os.Exit(1)
+		}
+	}()
+
+	// Wait for shutdown signal
+	<-shutdownChan
+	slog.Info("shutting down server...")
+
+	// Give outstanding requests 30 seconds to complete
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(ctx); err != nil {
+		slog.Error("server shutdown error", "error", err)
 		os.Exit(1)
 	}
+
+	slog.Info("server stopped gracefully")
 }

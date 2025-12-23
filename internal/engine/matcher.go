@@ -31,15 +31,27 @@ func (m *RegexMatcher) Match(text string) []Span {
 	}
 
 	spans := make([]Span, 0, len(matches))
+	lastByteOffset := 0
+	lastCPOffset := 0
+
 	for _, match := range matches {
-		// Convert byte offsets to Unicode codepoint offsets
-		startCP := utf8.RuneCountInString(text[:match[0]])
-		endCP := utf8.RuneCountInString(text[:match[1]])
+		// Calculate gap between last match and current match start
+		// optimizing by counting runes only in the gap
+		gapCP := utf8.RuneCountInString(text[lastByteOffset:match[0]])
+		startCP := lastCPOffset + gapCP
+
+		matchText := text[match[0]:match[1]]
+		matchCP := utf8.RuneCountInString(matchText)
+		endCP := startCP + matchCP
+
 		spans = append(spans, Span{
 			Start: startCP,
 			End:   endCP,
-			Text:  text[match[0]:match[1]],
+			Text:  matchText,
 		})
+
+		lastByteOffset = match[1]
+		lastCPOffset = endCP
 	}
 	return spans
 }
@@ -121,6 +133,9 @@ func (m *KeywordSubstringMatcher) Match(text string) []Span {
 
 	for _, kw := range m.keywords {
 		start := 0
+		lastByteOffset := 0
+		lastCPOffset := 0
+
 		for {
 			idx := strings.Index(searchText[start:], kw)
 			if idx == -1 {
@@ -129,16 +144,22 @@ func (m *KeywordSubstringMatcher) Match(text string) []Span {
 			byteStart := start + idx
 			byteEnd := byteStart + len(kw)
 
-			// Convert to codepoint offsets
-			startCP := utf8.RuneCountInString(text[:byteStart])
-			endCP := utf8.RuneCountInString(text[:byteEnd])
+			// Calculate gap between last match and current match start
+			gapCP := utf8.RuneCountInString(text[lastByteOffset:byteStart])
+			startCP := lastCPOffset + gapCP
+
+			matchText := text[byteStart:byteEnd]
+			matchCP := utf8.RuneCountInString(matchText)
+			endCP := startCP + matchCP
 
 			spans = append(spans, Span{
 				Start: startCP,
 				End:   endCP,
-				Text:  text[byteStart:byteEnd],
+				Text:  matchText,
 			})
 			start = byteEnd
+			lastByteOffset = byteEnd
+			lastCPOffset = endCP
 		}
 	}
 	return spans

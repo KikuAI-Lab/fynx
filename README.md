@@ -1,5 +1,7 @@
 # Fynx
 
+> Maintenance mode: kept public as a deterministic classification reference and past product direction, not an actively evolving project.
+
 **Deterministic Content Intelligence Layer**
 
 Pattern-based content classifier designed for analytics, moderation, and marketplace teams. Classifies user reviews, descriptions, listings, and comments into categories with clean, deterministic outputs.

@@ -1,6 +1,7 @@
 # Fynx
 
-> Maintenance mode: kept public as a deterministic classification reference and past product direction, not an actively evolving project.
+Fynx is maintained as a deterministic classification implementation with
+issue-driven updates.
 
 **Deterministic Content Intelligence Layer**
 

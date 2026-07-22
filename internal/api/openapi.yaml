@@ -18,17 +18,16 @@ info:
     Include your API key in the `X-API-Key` header or as `Authorization: Bearer <key>`.
   version: 1.0.0
   contact:
-    name: Fynx Support
-    url: https://fynx.io/support
+    name: Fynx Maintainers
+    url: https://github.com/kiku-jw/fynx/issues
+    email: hi@kikuai.dev
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
 
 servers:
-  - url: https://api.fynx.io/v1
-    description: Production
   - url: http://localhost:8080/v1
-    description: Local development
+    description: Default local server
 
 tags:
   - name: Classification
@@ -301,7 +300,7 @@ components:
           type: array
           items:
             type: string
-          description: Specific packs to use (default: all)
+          description: "Specific packs to use (default: all)"
           example: ["spam", "abuse"]
 
     ClassifyResponse:

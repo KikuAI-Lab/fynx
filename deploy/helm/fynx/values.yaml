@@ -1,7 +1,7 @@
 replicaCount: 2
 
 image:
-  repository: ghcr.io/fynx-ai/fynx-server
+  repository: ghcr.io/kiku-jw/fynx
   pullPolicy: IfNotPresent
   tag: ""
 

@@ -10,7 +10,7 @@ Get Fynx running in under 10 minutes.
 ## Step 1: Build Fynx
 
 ```bash
-git clone https://github.com/fynx-ai/fynx.git
+git clone https://github.com/kiku-jw/fynx.git
 cd fynx
 make build
 ```

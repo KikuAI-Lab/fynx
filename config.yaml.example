@@ -23,10 +23,10 @@ packs:
   # Public key for signature verification (optional)
   # public_key: "./fynx.pub"
 
-# Registry settings (optional, for auto-updates)
+# Registry client settings (optional, for custom integrations)
 registry:
-  # Base URL of the pack registry
-  # url: "https://registry.fynx.io"
+  # Base URL supplied by the deployment environment
+  # url: "${FYNX_REGISTRY_URL}"
   
   # Channel to subscribe to
   channel: stable

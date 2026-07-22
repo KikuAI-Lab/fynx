@@ -224,7 +224,9 @@ Every classification includes:
 
 ## Vulnerability Reporting
 
-Report security vulnerabilities to: security@fynx.ai
+Report security vulnerabilities privately to: hi@kikuai.dev
+
+Do not publish vulnerability details in a regular GitHub issue.
 
 Please include:
 - Description of vulnerability
@@ -232,4 +234,5 @@ Please include:
 - Potential impact
 - Suggested fix (if any)
 
-We follow responsible disclosure and will acknowledge within 48 hours.
+Please allow the maintainers time to reproduce and assess the report before
+public disclosure.

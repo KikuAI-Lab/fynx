@@ -13,7 +13,16 @@ import (
 	"github.com/fynx-ai/fynx/pkg/schema"
 )
 
-func setupTestHandler() *Handler {
+func mustUnmarshalResponse(t *testing.T, body *bytes.Buffer, target any) {
+	t.Helper()
+	if err := json.Unmarshal(body.Bytes(), target); err != nil {
+		t.Fatalf("unmarshal response: %v", err)
+	}
+}
+
+func setupTestHandler(t *testing.T) *Handler {
+	t.Helper()
+
 	classifier := engine.NewClassifier("test")
 
 	// Add a test pack
@@ -34,7 +43,9 @@ func setupTestHandler() *Handler {
 			},
 		},
 	}
-	classifier.LoadPack(pack)
+	if err := classifier.LoadPack(pack); err != nil {
+		t.Fatalf("load test pack: %v", err)
+	}
 
 	handler := NewHandler(classifier, Config{
 		MaxTextLength:    100000,
@@ -51,7 +62,7 @@ func setupTestHandler() *Handler {
 }
 
 func TestHealthEndpoint(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
@@ -64,14 +75,14 @@ func TestHealthEndpoint(t *testing.T) {
 	}
 
 	var resp map[string]string
-	json.Unmarshal(w.Body.Bytes(), &resp)
+	mustUnmarshalResponse(t, w.Body, &resp)
 	if resp["status"] != "ok" {
 		t.Errorf("expected status ok, got %s", resp["status"])
 	}
 }
 
 func TestVersionEndpoint(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
@@ -84,14 +95,14 @@ func TestVersionEndpoint(t *testing.T) {
 	}
 
 	var resp map[string]interface{}
-	json.Unmarshal(w.Body.Bytes(), &resp)
+	mustUnmarshalResponse(t, w.Body, &resp)
 	if resp["engine_version"] != "test" {
 		t.Errorf("expected engine_version test, got %v", resp["engine_version"])
 	}
 }
 
 func TestClassifyEndpoint(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
@@ -168,7 +179,7 @@ func TestClassifyEndpoint(t *testing.T) {
 
 			if tt.checkLabels && w.Code == http.StatusOK {
 				var resp engine.ClassifyResponse
-				json.Unmarshal(w.Body.Bytes(), &resp)
+				mustUnmarshalResponse(t, w.Body, &resp)
 				if tt.hasLabels && len(resp.Labels) == 0 {
 					t.Error("expected labels, got none")
 				}
@@ -181,7 +192,7 @@ func TestClassifyEndpoint(t *testing.T) {
 }
 
 func TestClassifyBatchEndpoint(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
@@ -230,7 +241,7 @@ func TestClassifyBatchEndpoint(t *testing.T) {
 
 			if tt.expectedStatus == http.StatusOK {
 				var resp BatchClassifyResponse
-				json.Unmarshal(w.Body.Bytes(), &resp)
+				mustUnmarshalResponse(t, w.Body, &resp)
 				if len(resp.Results) != tt.expectedCount {
 					t.Errorf("expected %d results, got %d", tt.expectedCount, len(resp.Results))
 				}
@@ -240,7 +251,7 @@ func TestClassifyBatchEndpoint(t *testing.T) {
 }
 
 func TestPacksEndpoint(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
@@ -254,7 +265,7 @@ func TestPacksEndpoint(t *testing.T) {
 	}
 
 	var resp map[string]interface{}
-	json.Unmarshal(w.Body.Bytes(), &resp)
+	mustUnmarshalResponse(t, w.Body, &resp)
 	packs, ok := resp["packs"].([]interface{})
 	if !ok {
 		t.Error("expected packs array in response")
@@ -265,7 +276,7 @@ func TestPacksEndpoint(t *testing.T) {
 }
 
 func TestPackDetailEndpoint(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
@@ -291,7 +302,7 @@ func TestPackDetailEndpoint(t *testing.T) {
 }
 
 func TestUsageEndpoint(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
@@ -305,14 +316,14 @@ func TestUsageEndpoint(t *testing.T) {
 	}
 
 	var resp map[string]interface{}
-	json.Unmarshal(w.Body.Bytes(), &resp)
+	mustUnmarshalResponse(t, w.Body, &resp)
 	if _, ok := resp["requests"]; !ok {
 		t.Error("expected requests field in response")
 	}
 }
 
 func TestMethodNotAllowed(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
@@ -389,7 +400,7 @@ func TestRateLimiting(t *testing.T) {
 }
 
 func TestDashboard(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
@@ -407,7 +418,7 @@ func TestDashboard(t *testing.T) {
 }
 
 func TestIncludeMatchedText(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
@@ -423,7 +434,7 @@ func TestIncludeMatchedText(t *testing.T) {
 	}
 
 	var resp engine.ClassifyResponse
-	json.Unmarshal(w.Body.Bytes(), &resp)
+	mustUnmarshalResponse(t, w.Body, &resp)
 
 	if len(resp.Evidence) > 0 && len(resp.Evidence[0].Spans) > 0 {
 		if resp.Evidence[0].Spans[0].Text == "" {
@@ -433,7 +444,7 @@ func TestIncludeMatchedText(t *testing.T) {
 }
 
 func TestAuthenticationMethods(t *testing.T) {
-	h := setupTestHandler()
+	h := setupTestHandler(t)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 

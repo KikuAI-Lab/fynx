@@ -49,11 +49,17 @@ func TestManager_Refresh(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/channels/stable/index.json":
-			w.Write(indexBytes)
+			if _, err := w.Write(indexBytes); err != nil {
+				t.Errorf("write index response: %v", err)
+			}
 		case fmt.Sprintf("/packs/%s/%s/pack.json", packID, version):
-			w.Write(packBytes)
+			if _, err := w.Write(packBytes); err != nil {
+				t.Errorf("write pack response: %v", err)
+			}
 		case fmt.Sprintf("/packs/%s/%s/pack.sig", packID, version):
-			w.Write([]byte("sig"))
+			if _, err := w.Write([]byte("sig")); err != nil {
+				t.Errorf("write signature response: %v", err)
+			}
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}

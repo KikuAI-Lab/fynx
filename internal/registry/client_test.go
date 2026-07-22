@@ -23,7 +23,9 @@ func TestClient_FetchChannelIndex(t *testing.T) {
 		if r.URL.Path != "/channels/stable/index.json" {
 			t.Errorf("Unexpected path: %s", r.URL.Path)
 		}
-		json.NewEncoder(w).Encode(expected)
+		if err := json.NewEncoder(w).Encode(expected); err != nil {
+			t.Errorf("encode channel index: %v", err)
+		}
 	}))
 	defer ts.Close()
 
@@ -51,9 +53,13 @@ func TestClient_FetchPack(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/packs/test/1.0.0/pack.json":
-			w.Write(packData)
+			if _, err := w.Write(packData); err != nil {
+				t.Errorf("write pack data: %v", err)
+			}
 		case "/packs/test/1.0.0/pack.sig":
-			w.Write(sigData)
+			if _, err := w.Write(sigData); err != nil {
+				t.Errorf("write signature data: %v", err)
+			}
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}

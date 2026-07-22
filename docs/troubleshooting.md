@@ -278,10 +278,9 @@ curl http://localhost:8080/version
 
 ## Getting Help
 
-1. **Documentation:** https://docs.fynx.ai
-2. **GitHub Issues:** https://github.com/fynx-ai/fynx/issues
-3. **Discord:** https://discord.gg/fynx
-4. **Email:** support@fynx.ai
+1. **Documentation:** https://github.com/kiku-jw/fynx/tree/master/docs
+2. **GitHub Issues:** https://github.com/kiku-jw/fynx/issues
+3. **Email:** hi@kikuai.dev
 
 When reporting issues, include:
 - Fynx version: `./bin/fynx version`

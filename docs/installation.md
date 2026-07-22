@@ -10,7 +10,7 @@
 ### 1. Clone Repository
 
 ```bash
-git clone https://github.com/fynx-ai/fynx.git
+git clone https://github.com/kiku-jw/fynx.git
 cd fynx
 ```
 
@@ -34,12 +34,6 @@ go build -o bin/fynx ./cmd/fynx
 
 ## Using Docker
 
-### Pull Image
-
-```bash
-docker pull ghcr.io/fynx-ai/fynx-server:latest
-```
-
 ### Build Locally
 
 ```bash
@@ -57,14 +51,11 @@ docker run -p 8080:8080 \
 
 ## Using Homebrew (macOS)
 
-```bash
-# Coming soon
-brew install fynx-ai/tap/fynx
-```
+A Homebrew tap is not published yet. Build from source with `make build`.
 
 ## Binary Releases
 
-Download pre-built binaries from [GitHub Releases](https://github.com/fynx-ai/fynx/releases):
+Tagged builds publish pre-built binaries on [GitHub Releases](https://github.com/kiku-jw/fynx/releases):
 
 | Platform | Architecture | Download |
 |----------|--------------|----------|

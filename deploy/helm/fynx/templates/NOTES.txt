@@ -34,4 +34,4 @@ Fynx has been deployed successfully!
 4. View the dashboard:
   http://localhost:8080/dashboard
 
-For more information, visit: https://github.com/fynx-ai/fynx
+For more information, visit: https://github.com/kiku-jw/fynx

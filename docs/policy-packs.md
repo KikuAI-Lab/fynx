@@ -160,18 +160,31 @@ Packs can be distributed through channels:
 FYNX_PACKS_DIR=./packs ./bin/fynx-server
 ```
 
-### From Registry (Coming Soon)
+### From a Self-Hosted Registry
 
-```yaml
-# config.yaml
-registry:
-  url: https://registry.fynx.ai
-  channels:
-    - stable
-  packs:
-    - spam@^1.0.0
-    - abuse@^1.0.0
+Fynx's internal registry client can fetch compiled packs from a compatible
+self-hosted endpoint. It expects:
+
+- `GET /channels/<channel>/index.json`
+- `GET /packs/<pack-id>/<version>/pack.json`
+- `GET /packs/<pack-id>/<version>/pack.sig`
+
+Example channel index:
+
+```json
+{
+  "channel": "stable",
+  "updated_at": "2026-07-22T00:00:00Z",
+  "packs": [
+    { "pack_id": "spam", "version": "1.0.0" },
+    { "pack_id": "abuse", "version": "1.0.0" }
+  ]
+}
 ```
+
+The packs in `examples/packs/` are local source templates that you compile and
+sign yourself. The default server loads packs from `FYNX_PACKS_DIR`; this
+repository does not publish an official hosted registry.
 
 ## Creating Custom Packs
 

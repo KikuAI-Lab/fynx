@@ -175,15 +175,25 @@ FYNX_ENABLE_DASHBOARD=true ./bin/fynx-server
 
 Access the dashboard at `http://localhost:8080/dashboard`.
 
-### Remote Registry & Hot-Swapping
+### Remote Packs and Hot-Swapping
 
-Update policy packs without restarting the server. Fynx can fetch signed packs from a remote registry and swap them atomically.
+Fynx includes internal registry and hot-swap packages for fetching signed packs
+from a compatible remote source. The default server currently loads compiled
+packs from `FYNX_PACKS_DIR`:
 
 ```bash
-# Configure registry and hot-swap interval
-FYNX_REGISTRY_URL="https://registry.fynx.ai"
-FYNX_HOTSWAP_INTERVAL="10m"
+FYNX_PACKS_DIR=./packs ./bin/fynx-server
 ```
+
+Advanced integrations can wire a self-hosted registry that serves:
+
+- `/channels/<channel>/index.json`
+- `/packs/<pack-id>/<version>/pack.json`
+- `/packs/<pack-id>/<version>/pack.sig`
+
+See [`internal/registry/client.go`](./internal/registry/client.go) for the
+expected wire format. This repository does not publish an official hosted pack
+registry.
 
 ## Rule Types
 

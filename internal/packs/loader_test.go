@@ -30,8 +30,12 @@ func TestLoader_LoadAndVerify(t *testing.T) {
 	sigPath := filepath.Join(tempDir, "test.sig")
 
 	data, _ := json.Marshal(pack)
-	os.WriteFile(packPath, data, 0644)
-	os.WriteFile(sigPath, signature, 0644)
+	if err := os.WriteFile(packPath, data, 0644); err != nil {
+		t.Fatalf("write pack file: %v", err)
+	}
+	if err := os.WriteFile(sigPath, signature, 0644); err != nil {
+		t.Fatalf("write signature file: %v", err)
+	}
 
 	loader := NewLoader(pub)
 	loaded, err := loader.Load(packPath)
@@ -44,7 +48,9 @@ func TestLoader_LoadAndVerify(t *testing.T) {
 	}
 
 	// Test invalid signature
-	os.WriteFile(sigPath, []byte("invalid"), 0644)
+	if err := os.WriteFile(sigPath, []byte("invalid"), 0644); err != nil {
+		t.Fatalf("write invalid signature: %v", err)
+	}
 	_, err = loader.Load(packPath)
 	if err == nil {
 		t.Error("Expected error for invalid signature, got nil")
@@ -60,9 +66,15 @@ func TestLoader_LoadDir(t *testing.T) {
 	d1, _ := json.Marshal(pack1)
 	d2, _ := json.Marshal(pack2)
 
-	os.WriteFile(filepath.Join(tempDir, "p1.json"), d1, 0644)
-	os.WriteFile(filepath.Join(tempDir, "p2.json"), d2, 0644)
-	os.WriteFile(filepath.Join(tempDir, "not-a-pack.txt"), []byte("hi"), 0644)
+	if err := os.WriteFile(filepath.Join(tempDir, "p1.json"), d1, 0644); err != nil {
+		t.Fatalf("write p1 pack: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(tempDir, "p2.json"), d2, 0644); err != nil {
+		t.Fatalf("write p2 pack: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(tempDir, "not-a-pack.txt"), []byte("hi"), 0644); err != nil {
+		t.Fatalf("write non-pack fixture: %v", err)
+	}
 
 	loader := NewLoader(nil)
 	packs, err := loader.LoadDir(tempDir)

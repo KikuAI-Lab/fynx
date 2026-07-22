@@ -492,7 +492,9 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 // Dashboard handler
 func (h *Handler) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte(dashboardHTML))
+	if _, err := w.Write([]byte(dashboardHTML)); err != nil {
+		slog.Error("failed to write dashboard response", "error", err)
+	}
 }
 
 // Helper functions

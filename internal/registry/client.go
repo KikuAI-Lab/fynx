@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -117,10 +118,14 @@ func (c *Client) FetchPack(ctx context.Context, packID, version string) (string,
 	sigReq, _ := http.NewRequestWithContext(ctx, "GET", sigURL, nil)
 	sigResp, err := c.httpClient.Do(sigReq)
 	if err == nil && sigResp.StatusCode == http.StatusOK {
-		sigData, _ := io.ReadAll(sigResp.Body)
+		sigData, readErr := io.ReadAll(sigResp.Body)
 		sigResp.Body.Close()
 		sigPath := filepath.Join(c.cacheDir, fmt.Sprintf("%s-%s.sig", packID, version))
-		os.WriteFile(sigPath, sigData, 0644)
+		if readErr != nil {
+			slog.Warn("failed to read pack signature", "pack", packID, "version", version, "error", readErr)
+		} else if writeErr := os.WriteFile(sigPath, sigData, 0644); writeErr != nil {
+			slog.Warn("failed to cache pack signature", "pack", packID, "version", version, "path", sigPath, "error", writeErr)
+		}
 	}
 
 	return cachePath, nil

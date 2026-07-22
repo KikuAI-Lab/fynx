@@ -67,7 +67,9 @@ func (m *Manager) Start(ctx context.Context) {
 	m.mu.Unlock()
 
 	// Initial load
-	m.refresh(ctx)
+	if err := m.refresh(ctx); err != nil && ctx.Err() == nil {
+		slog.Error("initial pack refresh failed", "error", err)
+	}
 
 	go func() {
 		ticker := time.NewTicker(m.interval)
@@ -80,7 +82,9 @@ func (m *Manager) Start(ctx context.Context) {
 			case <-m.stopCh:
 				return
 			case <-ticker.C:
-				m.refresh(ctx)
+				if err := m.refresh(ctx); err != nil && ctx.Err() == nil {
+					slog.Error("periodic pack refresh failed", "error", err)
+				}
 			}
 		}
 	}()

@@ -27,21 +27,21 @@ const (
 
 // Handler provides HTTP handlers for the Fynx API.
 type Handler struct {
-	classifier *engine.Classifier
-	apiKeys    *APIKeyManager
+	classifier  *engine.Classifier
+	apiKeys     *APIKeyManager
 	rateLimiter *RateLimiter
-	usage      *UsageTracker
-	metrics    *Metrics
-	config     Config
+	usage       *UsageTracker
+	metrics     *Metrics
+	config      Config
 }
 
 // Config configures the API handler.
 type Config struct {
-	MaxTextLength     int
-	MaxBatchSize      int
-	DefaultRateLimit  int
-	EnableDashboard   bool
-	Version           string
+	MaxTextLength    int
+	MaxBatchSize     int
+	DefaultRateLimit int
+	EnableDashboard  bool
+	Version          string
 }
 
 // Metrics tracks API metrics.
@@ -120,23 +120,23 @@ func (h *Handler) methodHandler(method string, handler http.HandlerFunc) http.Ha
 func (h *Handler) handlePackRoutes(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/v1/packs/")
 	parts := strings.Split(path, "/")
-	
+
 	if len(parts) == 0 || parts[0] == "" {
 		h.handleListPacks(w, r)
 		return
 	}
-	
+
 	packID := parts[0]
 	if len(parts) == 1 {
 		h.handleGetPackByID(w, r, packID)
 		return
 	}
-	
+
 	if len(parts) == 2 && parts[1] == "taxonomy" {
 		h.handleGetTaxonomyByID(w, r, packID)
 		return
 	}
-	
+
 	h.errorResponse(w, http.StatusNotFound, "NOT_FOUND", "endpoint not found")
 }
 
@@ -191,7 +191,7 @@ func (h *Handler) handleGetTaxonomyByID(w http.ResponseWriter, r *http.Request, 
 func (h *Handler) withAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		apiKey := h.extractAPIKey(r)
-		
+
 		// If no API keys configured, allow all requests
 		if h.apiKeys.Count() == 0 {
 			next(w, r)
@@ -313,7 +313,7 @@ func (h *Handler) handleBatchClassify(w http.ResponseWriter, r *http.Request) {
 
 	if len(req.Items) > h.config.MaxBatchSize {
 		h.metrics.RequestsError.Add(1)
-		h.errorResponse(w, http.StatusBadRequest, "INVALID_REQUEST", 
+		h.errorResponse(w, http.StatusBadRequest, "INVALID_REQUEST",
 			fmt.Sprintf("batch size exceeds maximum of %d", h.config.MaxBatchSize))
 		return
 	}
@@ -323,10 +323,10 @@ func (h *Handler) handleBatchClassify(w http.ResponseWriter, r *http.Request) {
 
 	results := make([]BatchResult, len(req.Items))
 	var wg sync.WaitGroup
-	
+
 	// Process in parallel with limited concurrency
 	sem := make(chan struct{}, 10)
-	
+
 	for i, item := range req.Items {
 		wg.Add(1)
 		go func(idx int, it BatchItem) {
@@ -361,7 +361,7 @@ func (h *Handler) handleBatchClassify(w http.ResponseWriter, r *http.Request) {
 			}
 		}(i, item)
 	}
-	
+
 	wg.Wait()
 
 	h.metrics.RequestsSuccess.Add(1)
@@ -390,7 +390,7 @@ func (h *Handler) handleBatchClassify(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleListPacks(w http.ResponseWriter, r *http.Request) {
 	packs := h.classifier.GetPacks()
 	summaries := make([]PackSummary, 0, len(packs))
-	
+
 	for _, p := range packs {
 		summaries = append(summaries, PackSummary{
 			ID:        p.ID,
@@ -402,58 +402,6 @@ func (h *Handler) handleListPacks(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.jsonResponse(w, http.StatusOK, map[string]any{"packs": summaries})
-}
-
-// GET /v1/packs/{packId}
-func (h *Handler) handleGetPack(w http.ResponseWriter, r *http.Request) {
-	packID := r.PathValue("packId")
-	pack := h.classifier.GetPack(packID)
-	if pack == nil {
-		h.errorResponse(w, http.StatusNotFound, "NOT_FOUND", "pack not found")
-		return
-	}
-
-	rules := make([]RuleSummary, 0, len(pack.Rules))
-	for _, rule := range pack.Rules {
-		rules = append(rules, RuleSummary{
-			ID:        rule.ID,
-			Path:      rule.Path,
-			Severity:  rule.Severity,
-			Rationale: rule.Rationale,
-			Type:      rule.Type,
-		})
-	}
-
-	detail := PackDetail{
-		ID:            pack.ID,
-		Name:          pack.Name,
-		Description:   pack.Description,
-		Version:       pack.Version,
-		SchemaVersion: pack.SchemaVersion,
-		RuleCount:     len(pack.Rules),
-		Taxonomy:      pack.Taxonomy,
-		Rules:         rules,
-	}
-
-	h.jsonResponse(w, http.StatusOK, detail)
-}
-
-// GET /v1/packs/{packId}/taxonomy
-func (h *Handler) handleGetTaxonomy(w http.ResponseWriter, r *http.Request) {
-	packID := r.PathValue("packId")
-	pack := h.classifier.GetPack(packID)
-	if pack == nil {
-		h.errorResponse(w, http.StatusNotFound, "NOT_FOUND", "pack not found")
-		return
-	}
-
-	// Build taxonomy tree
-	tree := buildTaxonomyTree(pack.Taxonomy)
-
-	h.jsonResponse(w, http.StatusOK, map[string]any{
-		"pack_id":  packID,
-		"taxonomy": tree,
-	})
 }
 
 // GET /v1/usage
@@ -510,7 +458,7 @@ func (h *Handler) handleVersion(w http.ResponseWriter, r *http.Request) {
 // GET /metrics
 func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-	
+
 	avgLatency := float64(0)
 	if count := h.metrics.LatencyCount.Load(); count > 0 {
 		avgLatency = float64(h.metrics.LatencySum.Load()) / float64(count)
@@ -519,23 +467,23 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "# HELP fynx_requests_total Total number of API requests\n")
 	fmt.Fprintf(w, "# TYPE fynx_requests_total counter\n")
 	fmt.Fprintf(w, "fynx_requests_total %d\n", h.metrics.RequestsTotal.Load())
-	
+
 	fmt.Fprintf(w, "# HELP fynx_requests_success_total Total successful requests\n")
 	fmt.Fprintf(w, "# TYPE fynx_requests_success_total counter\n")
 	fmt.Fprintf(w, "fynx_requests_success_total %d\n", h.metrics.RequestsSuccess.Load())
-	
+
 	fmt.Fprintf(w, "# HELP fynx_requests_error_total Total failed requests\n")
 	fmt.Fprintf(w, "# TYPE fynx_requests_error_total counter\n")
 	fmt.Fprintf(w, "fynx_requests_error_total %d\n", h.metrics.RequestsError.Load())
-	
+
 	fmt.Fprintf(w, "# HELP fynx_texts_classified_total Total texts classified\n")
 	fmt.Fprintf(w, "# TYPE fynx_texts_classified_total counter\n")
 	fmt.Fprintf(w, "fynx_texts_classified_total %d\n", h.metrics.TextsClassified.Load())
-	
+
 	fmt.Fprintf(w, "# HELP fynx_latency_avg_ms Average latency in milliseconds\n")
 	fmt.Fprintf(w, "# TYPE fynx_latency_avg_ms gauge\n")
 	fmt.Fprintf(w, "fynx_latency_avg_ms %.2f\n", avgLatency)
-	
+
 	fmt.Fprintf(w, "# HELP fynx_packs_loaded Number of loaded policy packs\n")
 	fmt.Fprintf(w, "# TYPE fynx_packs_loaded gauge\n")
 	fmt.Fprintf(w, "fynx_packs_loaded %d\n", len(h.classifier.PackVersions()))
@@ -566,11 +514,11 @@ func (h *Handler) errorResponse(w http.ResponseWriter, status int, code, message
 func buildTaxonomyTree(paths []string) []TaxonomyNode {
 	// Build a tree from flat paths
 	root := make(map[string]*TaxonomyNode)
-	
+
 	for _, path := range paths {
 		parts := strings.Split(path, ".")
 		current := root
-		
+
 		for i, part := range parts {
 			fullPath := strings.Join(parts[:i+1], ".")
 			if _, exists := current[part]; !exists {
@@ -584,7 +532,7 @@ func buildTaxonomyTree(paths []string) []TaxonomyNode {
 			}
 		}
 	}
-	
+
 	return flattenTree(root)
 }
 
@@ -664,7 +612,7 @@ type RuleSummary struct {
 }
 
 type TaxonomyNode struct {
-	Path     string                   `json:"path"`
-	Children map[string]*TaxonomyNode `json:"-"`
-	ChildList []TaxonomyNode          `json:"children,omitempty"`
+	Path      string                   `json:"path"`
+	Children  map[string]*TaxonomyNode `json:"-"`
+	ChildList []TaxonomyNode           `json:"children,omitempty"`
 }
